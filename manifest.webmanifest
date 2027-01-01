@@ -1,0 +1,21 @@
+
+{
+  "id": "./",
+  "name": "IRON TRACK - Personal Fitness",
+  "short_name": "IRON TRACK",
+  "description": "Your free personal strength training coach",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#101923",
+  "theme_color": "#101923",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
