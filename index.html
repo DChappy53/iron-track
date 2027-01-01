@@ -2,62 +2,210 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#101923">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="./manifest.webmanifest">
 <title>IRON TRACK</title>
 <style>
-body{background:#101923;color:white;font-family:Arial;padding:20px}
-h1{color:#b5f36d}
-button{background:#b5f36d;padding:12px;border:0;border-radius:8px}
-.card{background:#1c2a38;padding:15px;margin:10px 0;border-radius:12px}
-input{width:70px;padding:9px}
+:root{--bg:#101923;--panel:#1b2937;--line:#344656;--green:#b5f36d;--muted:#aab8c5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#fff;font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif;padding:20px 16px 100px;max-width:650px;margin:auto}
+h1{font-size:29px;letter-spacing:2px;margin:8px 0;color:var(--green)}h2{font-size:20px;margin:18px 0 10px}p{line-height:1.45}.muted,.small{color:var(--muted);font-size:13px}
+.card{background:var(--panel);border:1px solid var(--line);padding:15px;border-radius:15px;margin:12px 0}
+button{border:0;border-radius:10px;padding:12px 14px;background:var(--green);color:#14200e;font-weight:750;font-size:14px;cursor:pointer}
+button.secondary{background:#2b3b4b;color:white;border:1px solid var(--line)}
+button.active{background:var(--green);color:#14200e}
+button:disabled{opacity:.4}
+nav{position:fixed;bottom:0;left:0;right:0;background:#172431;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:10px 4px calc(10px + env(safe-area-inset-bottom));z-index:5}
+nav button{background:transparent;color:#d8e0e7;padding:10px 9px;font-size:12px}
+nav button.selected{color:var(--green)}
+.dayrow{display:flex;gap:7px;overflow-x:auto;padding:5px 0}
+.dayrow button{white-space:nowrap}
+.exercise{background:#1b2937;border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+.exercise h3{font-size:16px;margin:0 0 5px}
+.setrow{display:grid;grid-template-columns:42px 1fr 1fr 40px;gap:7px;align-items:center;margin-top:9px;font-size:12px;color:var(--muted)}
+input{width:100%;min-width:0;padding:11px 7px;border-radius:8px;background:#101923;border:1px solid #405365;color:white;font-size:16px}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--green)}
+.done{color:var(--green)}
+.statgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.stat{background:var(--panel);border:1px solid var(--line);padding:14px;border-radius:12px}
+.stat strong{display:block;font-size:25px;color:var(--green);margin-top:5px}
+.full{width:100%;margin-top:10px}
+.hidden{display:none!important}
+.bar{height:9px;background:#344656;border-radius:8px;overflow:hidden;margin-top:8px}
+.bar span{display:block;height:100%;background:var(--green)}
 </style>
 </head>
 <body>
-<h1>IRON TRACK 🏋️</h1>
-<p>YOUR PERSONAL HYPERTROPHY COACH</p>
-<h2 id="title">Chest & Triceps</h2>
-<div id="days"></div>
+<header>
+<h1>IRON TRACK</h1>
+<div class="muted">YOUR TRAINING. YOUR PROGRESS.</div>
+</header>
+<main>
+<section id="workout">
+<div class="card">
+<div class="muted">YOUR TRAINING PLAN</div>
+<h2 style="margin:6px 0">4 DAYS / WEEK · HYPERTROPHY</h2>
+<div class="small">Full gym equipment · 60-minute sessions</div>
+<div class="dayrow" id="days"></div>
+<div class="row"></div>
+<div id="recommend" class="small"></div>
+</div>
+<div class="row" style="display:flex;justify-content:space-between;align-items:center">
+<h2 id="workoutTitle">Chest & Triceps</h2>
+<span class="small">60 min</span>
+</div>
 <div id="exercises"></div>
-<button onclick="finish()">SAVE WORKOUT</button>
-<h2>Workout History</h2>
-<div id="history"></div>
+<div class="card">
+<div class="row" style="display:flex;justify-content:space-between;align-items:center">
+<strong>Rest timer</strong><strong id="timer">01:30</strong>
+</div>
+<div class="dayrow">
+<button onclick="startTimer(60)">60 sec</button>
+<button onclick="startTimer(90)">90 sec</button>
+<button onclick="startTimer(120)">120 sec</button>
+<button class="secondary" onclick="stopTimer()">Stop</button>
+</div>
+</div>
+<button class="full" onclick="finishWorkout()">SAVE COMPLETED WORKOUT</button>
+<p class="small">Your entries save automatically as you type. Save workout when finished to add it to your history.</p>
+</section>
+<section id="history" class="hidden">
+<h2>Workout history</h2>
+<div class="statgrid">
+<div class="stat"><span class="small">Workouts completed</span><strong id="total">0</strong></div>
+<div class="stat"><span class="small">Total volume</span><strong id="volume">0</strong></div>
+</div>
+<div id="historyList"></div>
+</section>
+<section id="progress" class="hidden">
+<h2>Your progress</h2>
+<div class="statgrid">
+<div class="stat"><span class="small">Workouts logged</span><strong id="progressTotal">0</strong></div>
+<div class="stat"><span class="small">Personal records</span><strong id="prCount">0</strong></div>
+</div>
+<h2>Personal records</h2>
+<div id="records"></div>
+<h2>Training consistency</h2>
+<div class="card" id="consistency"></div>
+</section>
+<section id="settings" class="hidden">
+<h2>Settings</h2>
+<div class="card">
+<strong>Your training preferences</strong>
+<p class="small">Frequency: 4 days per week</p>
+<p class="small">Goal: Hypertrophy / muscle growth</p>
+<p class="small">Equipment: Full gym</p>
+<p class="small">Duration: 60 minutes</p>
+<p class="small">Generation: Automatic workout rotation</p>
+</div>
+<div class="card">
+<strong>Backup your progress</strong>
+<p class="small">Download a backup file regularly. Your workout history is stored on this device.</p>
+<button class="full" onclick="exportData()">EXPORT MY BACKUP</button>
+<p><label class="small">Restore a previous backup</label><input id="backupFile" type="file" accept=".json,application/json"></p>
+<button class="full secondary" onclick="importData()">RESTORE BACKUP</button>
+</div>
+<div class="card">
+<strong>Data storage</strong>
+<p class="small">Workout data is stored locally in this browser. Clearing website data or changing devices can remove it. Export backups to protect your records.</p>
+<button class="full secondary" onclick="if(confirm('Delete all workout history? Export a backup first.')){localStorage.removeItem('ironTrackLogs');logs=[];refreshAll();alert('History deleted.')}">DELETE WORKOUT HISTORY</button>
+</div>
+</section>
+</main>
+<nav>
+<button id="navWorkout" class="selected" onclick="showTab('workout')">Workout</button>
+<button id="navHistory" onclick="showTab('history')">History</button>
+<button id="navProgress" onclick="showTab('progress')">Progress</button>
+<button id="navSettings" onclick="showTab('settings')">Settings</button>
+</nav>
 <script>
 const plans=[
-["Monday","Chest & Triceps",["Bench Press","Incline Dumbbell Press","Cable Fly","Shoulder Press","Triceps Pushdown"]],
-["Tuesday","Back & Biceps",["Lat Pulldown","Cable Row","Face Pull","Dumbbell Curl"]],
-["Thursday","Legs & Abs",["Squat","Romanian Deadlift","Leg Press","Leg Curl"]],
-["Friday","Shoulders & Arms",["Shoulder Press","Lateral Raise","EZ Bar Curl","Skull Crusher"]]
+{name:"Chest & Triceps",day:"Monday",exercises:[["Bench Press",3,8],["Incline Dumbbell Press",3,10],["Cable Fly",3,12],["Seated Shoulder Press",3,10],["Triceps Pushdown",3,12]]},
+{name:"Back & Biceps",day:"Tuesday",exercises:[["Lat Pulldown",3,10],["Chest Supported Row",3,10],["Seated Cable Row",3,12],["Face Pull",2,15],["Dumbbell Curl",3,12]]},
+{name:"Legs & Abs",day:"Thursday",exercises:[["Squat",3,8],["Romanian Deadlift",3,10],["Leg Press",3,12],["Leg Curl",3,12],["Calf Raise",3,15],["Cable Crunch",2,15]]},
+{name:"Shoulders & Arms",day:"Friday",exercises:[["Shoulder Press",3,10],["Lateral Raise",3,12],["Reverse Pec Deck",3,15],["EZ Bar Curl",3,10],["Skull Crusher",3,10]]}
 ];
-let day=0;
-let db;
-function openDB(){
- return new Promise((resolve,reject)=>{
-  let r=indexedDB.open("IronTrack",1);
-  r.onupgradeneeded=()=>r.result.createObjectStore("sessions",{keyPath:"id",autoIncrement:true});
-  r.onsuccess=()=>{db=r.result;resolve()};
-  r.onerror=()=>reject(r.error);
- });
-}
+let day=0,logs=[],draft={},timerInterval=null,remaining=90;
+try{logs=JSON.parse(localStorage.getItem("ironTrackLogs")||"[]");if(!Array.isArray(logs))logs=[]}catch(e){logs=[]}
+try{draft=JSON.parse(localStorage.getItem("ironTrackDraft")||"{}")}catch(e){draft={}}
+function persistDraft(){try{localStorage.setItem("ironTrackDraft",JSON.stringify(draft))}catch(e){}}
+function saveLogs(){try{localStorage.setItem("ironTrackLogs",JSON.stringify(logs))}catch(e){alert("Storage is full. Please export a backup.")}}
 function render(){
- let p=plans[day];
- document.getElementById("title").textContent=p[1];
- document.getElementById("days").innerHTML=plans.map((x,i)=>`<button onclick="day=${i};render()">${x[0]}</button>`).join(" ");
- document.getElementById("exercises").innerHTML=p[2].map((x,i)=>`<div class="card"><b>${x}</b><br>Weight <input id="w${i}" type="number" placeholder="lb"> Reps <input id="r${i}" type="number" value="10"></div>`).join("");
+let p=plans[day];
+document.getElementById("workoutTitle").textContent=p.name;
+document.getElementById("days").innerHTML=plans.map((x,i)=>'<button class="'+(i===day?'active':'secondary')+'" onclick="selectDay('+i+')">'+x.day.slice(0,3)+'</button>').join("");
+let today=new Date().getDay(),next=[1,2,4,5].indexOf(today);
+document.getElementById("recommend").textContent="Automatic plan · "+(next>=0?"Today's scheduled session: "+plans[next].name:"Choose a training day to begin.");
+document.getElementById("exercises").innerHTML=p.exercises.map((e,i)=>{
+let saved=(draft[day]&&draft[day][i])||[];
+let rows="";
+for(let j=0;j<e[1];j++){
+let s=saved[j]||{};
+rows+='<div class="setrow"><span>Set '+(j+1)+'</span><input aria-label="Weight" type="number" min="0" step="0.5" placeholder="Weight" value="'+(s.weight??"")+'" onchange="updateSet('+i+','+j+',\'weight\',this.value)"><input aria-label="Reps" type="number" min="0" placeholder="'+e[2]+'" value="'+(s.reps??"")+'" onchange="updateSet('+i+','+j+',\'reps\',this.value)"><input aria-label="Set complete" type="checkbox" '+(s.done?'checked':'')+' onchange="updateSet('+i+','+j+',\'done\',this.checked)"></div>';
 }
-async function finish(){
- let p=plans[day];
- let exercises=p[2].map((x,i)=>({name:x,weight:Number(document.getElementById("w"+i).value)||0,reps:Number(document.getElementById("r"+i).value)||0}));
- if(!exercises.some(x=>x.weight>0)){alert("Enter a weight first");return}
- let tx=db.transaction("sessions","readwrite");
- tx.objectStore("sessions").add({date:new Date().toISOString(),name:p[1],exercises});
- tx.oncomplete=()=>{alert("Workout saved!");showHistory()};
+return '<div class="exercise"><h3>'+e[0]+'</h3><div class="small">'+e[1]+' sets · target '+e[2]+' reps</div>'+rows+'</div>';
+}).join("");
 }
-function showHistory(){
- let r=db.transaction("sessions").objectStore("sessions").getAll();
- r.onsuccess=()=>document.getElementById("history").innerHTML=r.result.reverse().map(x=>`<div class="card">${x.name} - ${new Date(x.date).toLocaleDateString()}<br>${x.exercises.map(e=>e.name+": "+e.weight+" lb × "+e.reps).join("<br>")}</div>`).join("");
+function selectDay(i){day=i;render()}
+function updateSet(i,j,key,value){
+if(!draft[day])draft[day]={};
+if(!draft[day][i])draft[day][i]=[];
+if(!draft[day][i][j])draft[day][i][j]={};
+draft[day][i][j][key]=key==="done"?value:(value===""?"":Number(value));
+persistDraft();
 }
-openDB().then(render);
+function finishWorkout(){
+let p=plans[day],exercises=p.exercises.map((e,i)=>({name:e[0],sets:(draft[day]&&draft[day][i]||[]).map(s=>({weight:Number(s.weight)||0,reps:Number(s.reps)||0,done:!!s.done}))}));
+let count=exercises.reduce((n,e)=>n+e.sets.filter(s=>s.weight>0&&s.reps>0).length,0);
+if(!count){alert("Enter at least one weight and rep result before saving.");return}
+let entry={date:new Date().toISOString(),name:p.name,exercises:exercises};
+logs.push(entry);saveLogs();delete draft[day];persistDraft();render();refreshAll();alert("Workout saved to your history!");
+}
+function showTab(name){
+["workout","history","progress","settings"].forEach(x=>document.getElementById(x).classList.toggle("hidden",x!==name));
+["Workout","History","Progress","Settings"].forEach(x=>document.getElementById("nav"+x).classList.toggle("selected",x.toLowerCase()===name));
+if(name==="history")renderHistory();
+if(name==="progress")renderProgress();
+}
+function volumeOf(log){return log.exercises.reduce((sum,e)=>sum+e.sets.reduce((v,s)=>v+(s.weight*s.reps),0),0)}
+function renderHistory(){
+let total=logs.reduce((s,l)=>s+volumeOf(l),0);
+document.getElementById("total").textContent=logs.length;
+document.getElementById("volume").textContent=Math.round(total).toLocaleString();
+document.getElementById("historyList").innerHTML=logs.length?logs.slice().reverse().map(l=>'<div class="card"><strong>'+l.name+'</strong><p class="small">'+new Date(l.date).toLocaleString()+'</p>'+l.exercises.map(e=>'<p class="small">'+e.name+': '+e.sets.filter(s=>s.weight>0).map(s=>s.weight+' × '+s.reps).join(', ')+'</p>').join('')+'<strong class="small">Volume: '+Math.round(volumeOf(l)).toLocaleString()+'</strong></div>').join(""):'<p class="muted">No completed workouts yet. Your saved sessions will appear here.</p>';
+}
+function getRecords(){
+let best={};
+logs.forEach(l=>l.exercises.forEach(e=>e.sets.forEach(s=>{
+if(s.weight>0&&s.reps>0&&(!best[e.name]||s.weight>best[e.name].weight))best[e.name]={weight:s.weight,reps:s.reps};
+})));
+return best;
+}
+function renderProgress(){
+let best=getRecords(),names=Object.keys(best);
+document.getElementById("progressTotal").textContent=logs.length;
+document.getElementById("prCount").textContent=names.length;
+document.getElementById("records").innerHTML=names.length?names.map(n=>'<div class="card"><strong>'+n+'</strong><p class="done">'+best[n].weight+' × '+best[n].reps+' reps</p></div>').join(""):'<p class="muted">Log workouts to build your personal records.</p>';
+let weeks={};logs.forEach(l=>{let d=new Date(l.date);let monday=new Date(d);monday.setDate(d.getDate()-((d.getDay()+6)%7));let k=monday.toLocaleDateString();weeks[k]=(weeks[k]||0)+1});
+let vals=Object.entries(weeks).slice(-6);
+document.getElementById("consistency").innerHTML=vals.length?vals.map(([w,n])=>'<div class="small">'+w+' · '+n+' workouts<div class="bar"><span style="width:'+Math.min(100,n/4*100)+'%"></span></div></div>').join('<br>'):'Your weekly training consistency will appear here.';
+}
+function refreshAll(){renderHistory();renderProgress()}
+function startTimer(seconds){stopTimer();remaining=seconds;updateTimer();timerInterval=setInterval(()=>{remaining--;updateTimer();if(remaining<=0){stopTimer();alert("Rest finished. Let's go!");}},1000)}
+function stopTimer(){if(timerInterval)clearInterval(timerInterval);timerInterval=null}
+function updateTimer(){document.getElementById("timer").textContent=String(Math.floor(remaining/60)).padStart(2,"0")+":"+String(remaining%60).padStart(2,"0")}
+function exportData(){
+let blob=new Blob([JSON.stringify({app:"IRON TRACK",version:1,logs:logs,draft:draft},null,2)],{type:"application/json"});
+let url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="iron-track-backup.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+async function importData(){
+let f=document.getElementById("backupFile").files[0];if(!f){alert("Choose a backup file first.");return}
+try{let data=JSON.parse(await f.text());if(!Array.isArray(data.logs))throw Error("Invalid backup");if(!confirm("Replace current workout history with this backup?"))return;logs=data.logs;draft=data.draft||{};saveLogs();persistDraft();refreshAll();render();alert("Backup restored.");}catch(e){alert("That backup file could not be read.");}
+}
+render();refreshAll();
+if("serviceWorker" in navigator && location.protocol!=="file:"){navigator.serviceWorker.register("./sw.js").catch(()=>{});}
 </script>
 </body>
 </html>
