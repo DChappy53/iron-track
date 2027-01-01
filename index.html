@@ -22,3 +22,42 @@ input{width:70px;padding:9px}
 <button onclick="finish()">SAVE WORKOUT</button>
 <h2>Workout History</h2>
 <div id="history"></div>
+<script>
+const plans=[
+["Monday","Chest & Triceps",["Bench Press","Incline Dumbbell Press","Cable Fly","Shoulder Press","Triceps Pushdown"]],
+["Tuesday","Back & Biceps",["Lat Pulldown","Cable Row","Face Pull","Dumbbell Curl"]],
+["Thursday","Legs & Abs",["Squat","Romanian Deadlift","Leg Press","Leg Curl"]],
+["Friday","Shoulders & Arms",["Shoulder Press","Lateral Raise","EZ Bar Curl","Skull Crusher"]]
+];
+let day=0;
+let db;
+function openDB(){
+ return new Promise((resolve,reject)=>{
+  let r=indexedDB.open("IronTrack",1);
+  r.onupgradeneeded=()=>r.result.createObjectStore("sessions",{keyPath:"id",autoIncrement:true});
+  r.onsuccess=()=>{db=r.result;resolve()};
+  r.onerror=()=>reject(r.error);
+ });
+}
+function render(){
+ let p=plans[day];
+ document.getElementById("title").textContent=p[1];
+ document.getElementById("days").innerHTML=plans.map((x,i)=>`<button onclick="day=${i};render()">${x[0]}</button>`).join(" ");
+ document.getElementById("exercises").innerHTML=p[2].map((x,i)=>`<div class="card"><b>${x}</b><br>Weight <input id="w${i}" type="number" placeholder="lb"> Reps <input id="r${i}" type="number" value="10"></div>`).join("");
+}
+async function finish(){
+ let p=plans[day];
+ let exercises=p[2].map((x,i)=>({name:x,weight:Number(document.getElementById("w"+i).value)||0,reps:Number(document.getElementById("r"+i).value)||0}));
+ if(!exercises.some(x=>x.weight>0)){alert("Enter a weight first");return}
+ let tx=db.transaction("sessions","readwrite");
+ tx.objectStore("sessions").add({date:new Date().toISOString(),name:p[1],exercises});
+ tx.oncomplete=()=>{alert("Workout saved!");showHistory()};
+}
+function showHistory(){
+ let r=db.transaction("sessions").objectStore("sessions").getAll();
+ r.onsuccess=()=>document.getElementById("history").innerHTML=r.result.reverse().map(x=>`<div class="card">${x.name} - ${new Date(x.date).toLocaleDateString()}<br>${x.exercises.map(e=>e.name+": "+e.weight+" lb × "+e.reps).join("<br>")}</div>`).join("");
+}
+openDB().then(render);
+</script>
+</body>
+</html>
